@@ -40,15 +40,10 @@ t0=$(date +%s)
 perf record -q -e cycles:u -F 99 -g -o "$out" -- "$@"
 rc=$?
 dt=$(( $(date +%s) - t0 ))
-# After the run: a slow one prints where its time went, a repeated one says how often and how long in total,
-# so the reader sees the cost in the output it already reads instead of asking for it.
-cmd="$*"
-printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%F' '%T)" "$dt" "$rc" "$out" "$cmd" >> "$dir/runs.tsv"
+# After a slow run, print where its time went, so the cause is in the output already read instead of asked for.
+# Repetition is not counted here: cc-db's `tool` table already holds every command with its start and end.
 if [ "$dt" -ge "${CAP_SLOW_S:-180}" ]; then
   echo "cap: ${dt}s, exit $rc — top of the profile:" >&2
   perf report -i "$out" --stdio --no-children --percent-limit 2 -g none 2>&1 | grep -v '^#' | grep . | cut -c1-140 | head -15 >&2
 fi
-today=$(date +%F)
-awk -F'\t' -v c="$cmd" -v d="$today" -v slow="${CAP_SLOW_S:-180}" 'substr($1,1,10)==d && $5==c { n++; s+=$2 }
-  END { if (n >= 3 && s >= slow) printf "cap: same command run %d times today, %d s in total\n", n, s }' "$dir/runs.tsv" >&2
 exit $rc
