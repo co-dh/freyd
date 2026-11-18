@@ -28,4 +28,12 @@
 mb=${CAP_MEM_MB:-12288}
 ulimit -v $((mb * 1024)) 2>/dev/null ||
   echo "cap: could not set a ${mb} MB address-space limit (hard limit lower?); running uncapped" >&2
-exec "$@"
+
+# Every capped run is also sampled: slowness cannot be predicted, and at 99 Hz user-only the cost is <1%, so
+# the profile of a slow run already exists when someone asks why.  `perf record` returns the command's status.
+# Read: perf report -i <file> --stdio --no-children --percent-limit 2 | head -40
+dir=/data/tmp/perf
+mkdir -p "$dir" && find "$dir" -name '*.data' -mtime +1 -delete
+out="$dir/$(basename "$1")-$(date +%m%d-%H%M%S)-$$.data"
+echo "cap: profile in $out" >&2
+exec perf record -q -e cycles:u -F 99 -g -o "$out" -- "$@"
