@@ -4,6 +4,7 @@
   freyd's `RelSet` instance by `rfl`, and `Core.Rel.mu` is `Freyd.Alg.mu` at `RelSet`.
 -/
 import Rel.Core.Fix
+import Rel.Core.Div
 import AOP.A6_1_RelSet
 import AOP.A6_2
 
@@ -21,6 +22,8 @@ theorem inter_eq (R S : A ⟶ B) : Rel.inter R S = R ∩ S := rfl
 theorem union_eq (R S : A ⟶ B) : Rel.union R S = R ∪ S := rfl
 theorem zero_eq : (Rel.zero : Rel A.carrier B.carrier) = (𝟘 : A ⟶ B) := rfl
 theorem le_eq (R S : A ⟶ B) : Rel.le R S = (R ⊑ S) := rfl
+theorem rdiv_eq (R : A ⟶ C) (S : B ⟶ C) : Rel.rdiv R S = R / S := rfl
+theorem ldiv_eq (R : A ⟶ B) (S : A ⟶ C) : Rel.ldiv R S = R \ S := rfl
 theorem top_eq : (Rel.top : Rel A.carrier B.carrier) = (relTop : A ⟶ B) := rfl
 theorem graph_eq (f : A.carrier → B.carrier) : Rel.graph f = (graph f : A ⟶ B) := rfl
 theorem corefl_eq (P : A.carrier → Prop) : Rel.corefl P = (corefl P : A ⟶ A) := rfl
