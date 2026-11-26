@@ -686,6 +686,9 @@ directly.
 #leanf("Freyd.Alg.RelSet.MSS.oplus") #h(4pt) — `⊕` is the larger of `0` and `a+b`; B&dM write `max(Λ(zero ∪ plus))`.
 
 `⊕≜` $frac(#[`⊸ zero ∪ plus`], ∋)$ ` est(≥)` #h(4pt) `FX=𝟏+Int×X`, #h(4pt) `α≜[nil,cons]`, #h(4pt) `head≜cons° π₁`, #h(4pt) `τ≜⟨𝟙,⊸ nil⟩ cons`.
+
+#leanf("Freyd.Alg.RelSet.MSS.Salg") #h(4pt) — `prefix`'s algebra with `sum` fused in: `(3,2) S 0` and `(3,2) S 5`.
+// lean:AOP.A7_7_MSS.Salg@aea798b5
 ]]<mss-defn>
 
 
