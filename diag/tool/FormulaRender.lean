@@ -922,7 +922,8 @@ partial def mergeSameDrawn (declName : Name) (rows : Array (String × String × 
     `calc_steps`' `<decl>.step_i` theorems, so every panel is a side of a statement like any other;
     the relation is `stepRel`'s between the two panels the chain shows, so `lean-chain`'s own check
     reads the same answer; a step whose proof applies more than one law is refused, naming them. -/
-def calcFile (drawsSame : Expr → Expr → MetaM Bool) (declName : Name) : MetaM String := do
+partial def calcRows (drawsSame : Expr → Expr → MetaM Bool) (declName : Name) :
+    MetaM (Array (String × String × String × String × Bool)) := do
   let env ← getEnv
   let step (i : Nat) := declName ++ Name.mkSimple s!"step_{i + 1}"
   let n := (List.range 1000).find? (fun i => !env.contains (step i)) |>.getD 1000
@@ -944,6 +945,7 @@ def calcFile (drawsSame : Expr → Expr → MetaM Bool) (declName : Name) : Meta
     | none => pure first.quote
   -- (selector, relation, law, inst, whether the step's two sides draw one picture)
   let mut rows : Array (String × String × String × String × Bool) := #[(first, "none", "none", "none", false)]
+  let mut inner : Option Name := none
   for i in List.range n do
     let some v := (env.find? (step i)).bind (·.value?) | throwError "{step i} has no proof to read"
     noteRead (.decl (step i))
@@ -977,6 +979,11 @@ def calcFile (drawsSame : Expr → Expr → MetaM Bool) (declName : Name) : Meta
       throwError "{step i}: a step applies one law under congruence, and its proof applies \
         {laws.toList.map lawSel} — split it into one `calc` step per law"
     for l in laws do if let .thm c := l then noteRead (.stmt c)
+    -- A first `⟹` step whose law has a `calc` of its own (`relCata_comp_postfixed`) is that chain:
+    -- it cites the hypothesis this step leaves from and ends at the statement it reaches.
+    if i == 0 && rel == "⟹" then
+      if let some (Law.thm c) := laws[0]? then
+        if env.contains (c ++ `step_1) then inner := some c
     let sel := if i + 1 < n then s!"{step (i + 1)}.lhs" else s!"{step i}.rhs"
     -- A term that is a statement draws whole: lean-chain's statement selector is a 1-tuple.
     let sel := if ← Meta.isProp t then s!"({sel.quote},)" else sel.quote
@@ -993,6 +1000,15 @@ def calcFile (drawsSame : Expr → Expr → MetaM Bool) (declName : Name) : Meta
         drawsSame l r
     rows := rows.push (sel, rel, law, inst, same)
   rows ← mergeSameDrawn declName rows
+  -- Inlined, the chain's rows replace the hypothesis row and the statement row the step reaches, so
+  -- the next `⟹` leaves from the chain's last term: one table, no second one restating the first.
+  match inner with
+  | some c => return (← calcRows drawsSame c) ++ rows.extract 2 rows.size
+  | none => return rows
+
+/-- The `.calc.typ` text of `calcRows`. -/
+def calcFile (drawsSame : Expr → Expr → MetaM Bool) (declName : Name) : MetaM String := do
+  let rows ← calcRows drawsSame declName
   let row := fun ((s, r, l, i, _) : String × String × String × String × Bool) =>
     s!"(sel: {s}, rel: {r.quote}, law: {l}, inst: {i})"
   return "#let steps = (\n  " ++ ",\n  ".intercalate (s!"(sel: {rows[0]!.1}, rel: none, law: none)" ::

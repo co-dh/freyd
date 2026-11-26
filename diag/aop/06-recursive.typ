@@ -78,9 +78,7 @@
  // lean:AOP.A6_2.relCata_eq_nu@51ff7528
 )]<mu-laws>
 
-#import "../generated/Freyd.Alg.relCata_comp_prefixed.calc.typ" as calc-64p
 #import "../generated/Freyd.Alg.relCata_le_comp.calc.typ" as calc-64
-#import "../generated/Freyd.Alg.relCata_comp_postfixed.calc.typ" as calc-65p
 #import "../generated/Freyd.Alg.comp_le_relCata.calc.typ" as calc-65
 // B&dM (6.4), p.141, "easy exercise" (Ex 6.6): (6.2) at `X≜⦇R⦈S`, whose prefix-point condition is
 // this chain.
@@ -90,7 +88,6 @@
      followed by `S`]],
   // lean:AOP.A6_2.relCata_le_comp@694ec608
   // lean:AOP.A6_2.relCata_comp_prefixed@e4512012
-  lean-calc(calc-64p),
   lean-calc(calc-64),
 )]<cata-fusion-le>
 
@@ -101,7 +98,6 @@
      is below the fold of `T`]],
   // lean:AOP.A6_2.comp_le_relCata@e473f484
   // lean:AOP.A6_2.relCata_comp_postfixed@6bccbf55
-  lean-calc(calc-65p),
   lean-calc(calc-65),
 )]<fusion-le-cata>
 
@@ -122,7 +118,6 @@
 // inclusions are these two rows: one `⊑` is hylo_fixed
 // through @mu-laws, the other hylo_le_of_prefixed at the prefix point `μ`.
 #import "../generated/Freyd.Alg.hylo_fixed.calc.typ" as calc-hf
-#import "../generated/Freyd.Alg.hylo_le_of_prefixed_chain.calc.typ" as calc-hlc
 #import "../generated/Freyd.Alg.hylo_le_of_prefixed.calc.typ" as calc-hl
 #disp[#calc-table(cols: (1fr,), al: (left + top,),
   Thm(cols: 1)[#leanf("Freyd.Alg.hylo_eq_mu") \
@@ -132,7 +127,6 @@
   // lean:AOP.A5_5.InitialAlgebra.recip_alpha_alpha@5dcef861
   // lean:AOP.A6_2.relCata_le_of_prefixed@25ab8bda
   lean-calc(calc-hf),
-  lean-calc(calc-hlc),
   lean-calc(calc-hl),
 )]<hylo-mu>
 
