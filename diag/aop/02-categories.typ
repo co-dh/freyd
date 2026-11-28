@@ -72,7 +72,7 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
   align: (center + horizon,),
   inset: (x: 9pt, y: 6.5pt), stroke: 0.4pt + luma(190),
   table.header[#text(12.5pt)[`⦇g⦈(n)=(inr g)ⁿ(inl g)`] \
-    #src[the fold starts at the point `inl g` and applies `g` after `inr` once per `succ`]],
+    #src[for any function `g : 1+B⟶B`, you can apply it many times, `g(g(…(g0)))`, where `g0` is the `1⟶B`]],
   [`⦇g⦈(2)=g(inr(g(inr(g(inl())))))` \ `g : 1+B⟶B`],
   // lean:AOP.A2_6.map_cata@39eb082a
 )]<nat-map-fold>
