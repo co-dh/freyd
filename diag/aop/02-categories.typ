@@ -102,25 +102,30 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
 )]<list-algebras>
 
 #disp[#table(
-  columns: (2.8cm, 1fr, 1fr, 1.2fr, 1.4fr),
-  align: (left + horizon, left + horizon, left + horizon, left + horizon, left + horizon),
+  columns: (2.6cm, 0.8fr, 0.9fr, 1.2fr, 1.2fr, 1.3fr),
+  align: (left + horizon, left + horizon, left + horizon, left + horizon, left + horizon, left + horizon),
   inset: (x: 9pt, y: 6.5pt), stroke: 0.4pt + luma(190),
   table.header(
-    table.cell(colspan: 5, align: center)[#src[each `+` in `F(X)` is one constructor, `α` joins them as `[…]`, and a fold replaces each constructor by the matching component of `[c₁,…,cₖ]`]],
-    [*datatype*], [*`F(X)`*], [*initial algebra `α`*], [*a fold*], [*example*],
+    table.cell(colspan: 6, align: center)[#src[each `+` in `F(X)` is one constructor, `α` joins them as `[…]`, and a fold replaces each constructor by the matching component of `[c₁,…,cₖ]`]],
+    [*datatype*], [*`F(X)`*], [*initial algebra `α`*], [*a fold*], [*`T(f)`*], [*example*],
   ),
 
-  [`snoc list` \ `nil∣snoc(X,A)`], [`1+X×A`], [`[nil,snoc]`], [`length=⦇[zero,π₁ succ]⦈`], [`length(snoc(snoc(nil,a),b))=2`],
+  [`snoc list` \ `nil∣snoc(X,A)`], [`1+X×A`], [`[nil,snoc]`], [`length=⦇[zero,π₁ succ]⦈`], [`T(f)=⦇[nil,(𝟙×f) snoc]⦈`], [`length(snoc(snoc(nil,a),b))` \ `=2`],
   // lean:AOP.A6_8_Tupling.Freyd.Alg.RelSet.SL.slen_cata@f3870808
-  [`non-empty list` \ `wrap A∣cons(A,X)`], [`A+A×X`], [`[wrap,cons]`], [`max=⦇[𝟙,max]⦈`], [`max(cons(3,wrap(5)))=5`],
+  // lean:AOP.A6_SnocList.Freyd.Alg.RelSet.SL.slist_cata@fafbb7af
+  [`non-empty list` \ `wrap A∣cons(A,X)`], [`A+A×X`], [`[wrap,cons]`], [`max=⦇[𝟙,max]⦈`], [`T(f)=⦇[f wrap,(f×𝟙) cons]⦈`], [`max(cons(3,wrap(5)))=5`],
   // lean:AOP.A5_6_ListCombinators.Freyd.Alg.RelSet.ListRel.max_cata@62ddf595
-  [`tip tree` \ `tip A∣bin(X,X)`], [`A+X×X`], [`[tip,bin]`], [`size=⦇[one,plus]⦈`], [`size(bin(tip(a),tip(b)))=2`],
+  // lean:AOP.A5_6_ListCombinators.Freyd.Alg.RelSet.ListRel.nelist_cata@3b5b0da2
+  [`tip tree` \ `tip A∣bin(X,X)`], [`A+X×X`], [`[tip,bin]`], [`size=⦇[one,plus]⦈`], [`T(f)=⦇[f tip,bin]⦈`], [`size(bin(tip(a),tip(b)))=2`],
   // lean:AOP.A6_TreeTip.Freyd.Alg.RelSet.TT.size_cata@5402b62b
-  [`node tree` \ `null∣node(X,A,X)`], [`1+X×A×X`], [`[null,node]`], [`size=⦇[zero,(l,a,r)↦l+1+r]⦈`], [`size(node(null,a,null))=1`],
+  // lean:AOP.A6_TreeTip.Freyd.Alg.RelSet.TT.tree_cata@cdc99c8b
+  [`node tree` \ `null∣node(X,A,X)`], [`1+X×A×X`], [`[null,node]`], [`size=⦇[zero,(l,a,r)↦l+1+r]⦈`], [`T(f)=⦇[null,(𝟙×f×𝟙) node]⦈`], [`size(node(null,a,null))=1`],
   // lean:AOP.A6_GenFold.Freyd.Alg.RelSet.TB.size_cata@8ba34d50
-  [`rose tree` \ `node(A,[X])`], [`A×[X]`], [`node`], [`size=⦇π₂ sum succ⦈`], [`size(node(a,[node(b,[])]))=2`],
+  // lean:AOP.A6_TreeBin.Freyd.Alg.RelSet.TB.tree_cata@e86d0fc3
+  [`rose tree` \ `node(A,[X])`], [`A×[X]`], [`node`], [`size=⦇π₂ sum succ⦈`], [`T(f)=⦇(f×𝟙) node⦈`], [`size(node(a,[node(b,[])]))=2`],
   // lean:AOP.A6_RoseTree.Freyd.Alg.RelSet.RT.size_cata@96f3eb5c
-  [`Bool` \ `true∣false`], [`1+1`], [`[true,false]`], [`cond(c,d)=⦇[c,d]⦈`], [`⦇[c,d]⦈(false)=d`],
+  // lean:AOP.A6_RoseTree.Freyd.Alg.RelSet.RT.tree_cata@ce781866
+  [`Bool` \ `true∣false`], [`1+1`], [`[true,false]`], [`cond(c,d)=⦇[c,d]⦈`], [], [`⦇[c,d]⦈(false)=d`],
   // lean:AOP.A6_Bool.Freyd.Alg.RelSet.BoolT.cond_cata@e293eccf
 )]<datatype-algebras>
 
