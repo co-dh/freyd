@@ -15,6 +15,7 @@ module
 
 public import AOP.A7_2
 public import AOP.A6_ConsList
+public import AOP.A2_6
 import AOP.A4_2
 import AOP.A6_1_OrdRelSet
 
@@ -407,5 +408,42 @@ public theorem card_intervals {A : RelSet.{0}} (as : List A.carrier) (b : Nat) (
   unfold card
   congr 1; apply List.map_congr_left; intro a _
   exact (count_interval (fun k => W a k) (lo a) (hi a) (hW a) b).trans (by have := hb a; omega)
+
+/-! ## A relational fold on `Nat` -/
+
+/-- **`⦇[zero, succ ∪ 𝟙]⦈ = ≥`**: `n` is folded to every `m ≤ n` (`⦇R⦈(1) = {1,0}`), since each
+    step either counts one more or stays; `≥` is the converse `leRel°` of the order `≤`. -/
+public theorem geq_cata :
+    (leRel° : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨Nat⟩ : RelSet.{0})) Nat.zero (Nat.succ ∪ 𝟙 (⟨Nat⟩ : RelSet.{0}))
+            : Alg natF (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  rw [zero_eq, succ_eq]
+  refine (relCata_UP natInitial _ _).mp ?_
+  apply hom_ext; intro u r
+  cases u with
+  | inl d =>
+    cases d
+    constructor
+    · rintro ⟨n, rfl, h⟩
+      exact ⟨Sum.inl (), (natF_map_inl _ _).mpr rfl,
+        (ListRel.junc_sum_inl _ _ _ _).mpr (Nat.le_zero.mp h)⟩
+    · rintro ⟨v, hv, h⟩
+      rw [natF_map_inl] at hv; subst hv
+      have h1 := (ListRel.junc_sum_inl _ _ _ _).mp h
+      exact ⟨_, rfl, Nat.le_zero.mpr h1⟩
+  | inr p =>
+    constructor
+    · rintro ⟨n, rfl, h⟩
+      rcases Nat.le_succ_iff.mp h with hr | hr
+      · exact ⟨Sum.inr r, (natF_map_inr _ _ _).mpr ⟨r, hr, rfl⟩,
+          (ListRel.junc_sum_inr _ _ _ _).mpr (Or.inr rfl)⟩
+      · exact ⟨Sum.inr p, (natF_map_inr _ _ _).mpr ⟨_, Nat.le_refl _, rfl⟩,
+          (ListRel.junc_sum_inr _ _ _ _).mpr (Or.inl hr)⟩
+    · rintro ⟨v, hv, h⟩
+      obtain ⟨b, hb, rfl⟩ := (natF_map_inr _ _ _).mp hv
+      have h1 := (ListRel.junc_sum_inr _ _ _ _).mp h
+      rcases h1 with h2 | h2
+      · exact ⟨_, rfl, Nat.le_trans (Nat.le_of_eq h2) (Nat.succ_le_succ hb)⟩
+      · exact ⟨_, rfl, Nat.le_trans (Nat.le_of_eq h2.symm) (Nat.le_succ_of_le hb)⟩
 
 end Freyd.Alg.RelSet
