@@ -1,0 +1,75 @@
+#!/bin/sh
+# section-fit TITLE REFS CHAPTER-FILE... — the verdict "this section fits on one page" for every section of
+# the given chapter files, merged into diag/generated/section-fit.json, one typst process per section.
+#
+# WHY PER SECTION: under `--input section-fit=list` every section opens a page, so a section's verdict depends on
+# its own content alone.  Laying the whole companion out in one process peaked at 19 GB (typst's comemo cache keeps
+# every layout); one section is a few hundred MB, and a section whose source did not change needs no run at all.
+#
+# THE SKIP TEST IS ON CONTENT, like scripts/typst-compile.  A chapter whose file and every file its evaluation
+# read (`typst compile --deps`), plus typst, TITLE and REFS, hash as at its last complete run runs nothing.  A
+# chapter that changed re-derives its sections' keys and source texts (`section-fit=keys`: nothing is laid out)
+# and re-runs only a section whose key, source text or non-chapter dependencies differ from the stamp it left.
+# Evaluation reads every file the chapter's displays name whether or not a section places it, so the dependency
+# list is the chapter's, not the section's.  A section is picked by its number (`section-only=<n>`), its position
+# in the keys listing, which lists the sections the layout mode lays out, in the same order.
+#
+# Parallel by PROCESS: `xargs -P` over sections, each typst under scripts/cap; SECFIT_JOBS (default 4) is the width.
+set -e
+D=.lake/build/section-fit-${NOTE:?section-fit: NOTE is not set (make exports it)}
+SECFIT=diag/generated/section-fit.json
+base() { printf '%s/%s' "$D" "$(printf '%s' "$1" | tr / %)"; }
+# A chapter's stamp: typst, the arguments, and the content of every file its evaluation read.
+chapter_key() { { typst --version; printf '%s\0' "$SF_TITLE" "$SF_REFS"; xargs -0 -r sha256sum < "$1.deps"; } | sha256sum; }
+# A section's stamp: its key and source text, and every dependency but the chapter file (the other sections are not its input).
+sec_key() {
+  { typst --version; printf '%s\0' "$SF_TITLE" "$SF_REFS"; jq -j ".[$3] | .[0], .[1]" "$1.keys.json"
+    grep -zvxF -- "$2" "$1.deps" | xargs -0 -r sha256sum; } | sha256sum
+}
+case "${1:-}" in
+  # Phase A: print "FILE n" for each section of FILE whose verdict is not current.
+  stale)
+    f=$2; b=$(base "$f")
+    if [ -f "$b.deps" ] && [ -f "$b.cstamp" ] && [ -f "$b.keys.json" ] && now=$(chapter_key "$b") && [ "$now" = "$(cat "$b.cstamp")" ]; then exit 0; fi
+    rm -f "$b.cstamp"
+    # Evaluation only: the keys listing lays out metadata, so this costs seconds, not a layout.
+    ./scripts/typst-run "$b.keys.log" query --root . --input section-fit=keys --input "title=$SF_TITLE" --input "refs=$SF_REFS" \
+      "$f" '<section-keys>' --field value > "$b.keys.json.new"
+    mv "$b.keys.json.new" "$b.keys.json"
+    ./scripts/typst-run "$b.deps.log" compile --root . --input section-fit=keys --input "title=$SF_TITLE" --input "refs=$SF_REFS" \
+      --deps "$b.deps" --deps-format zero "$f" "$b.keys.pdf"
+    jq -r 'range(length)' "$b.keys.json" | while read -r i; do
+      if [ -f "$b-$i.verdict" ] && [ -f "$b-$i.stamp" ] && [ "$(sec_key "$b" "$f" "$i")" = "$(cat "$b-$i.stamp")" ]; then continue; fi
+      echo "$f $i"
+    done ;;
+  # Phase B: one section, laid out alone; its verdict is whether its start and end markers share a page.
+  one)
+    f=$2; i=$3; b=$(base "$f")
+    rm -f "$b-$i.stamp"
+    ./scripts/cap ./scripts/typst-run "$b-$i.log" query --root . --input section-fit=list --input "section-only=$i" \
+      --input "title=$SF_TITLE" --input "refs=$SF_REFS" "$f" '<section-fit>' --field value > "$b-$i.out"
+    jq -e --arg s "section $i of $f" 'if length != 2 or .[0][0] != .[1][0] then error("section-fit: " + $s + " gave " + (length | tostring) + " markers, not its own start and end") else {(.[0][0]): (.[0][1] == .[1][1])} end' \
+      "$b-$i.out" > "$b-$i.verdict"
+    sec_key "$b" "$f" "$i" > "$b-$i.stamp" ;;
+  # Phase C: the chapter is complete, so its next run may be skipped whole.
+  seal) f=$2; b=$(base "$f"); chapter_key "$b" > "$b.cstamp" ;;
+  *)
+    [ $# -ge 3 ] || { echo "usage: section-fit TITLE REFS CHAPTER-FILE..." >&2; exit 2; }
+    SF_TITLE=$1; SF_REFS=$2; shift 2
+    export SF_TITLE SF_REFS
+    J=${SECFIT_JOBS:-4}
+    mkdir -p "$D"
+    # A: which sections are stale (chapters in parallel); B: lay those out, one process each; C: seal complete chapters.
+    printf '%s\n' "$@" | xargs -P "$J" -n1 ./scripts/section-fit stale > "$D/todo"
+    echo "section-fit: $(wc -l < "$D/todo") sections to lay out"
+    xargs -r -P "$J" -n2 ./scripts/section-fit one < "$D/todo"
+    printf '%s\n' "$@" | xargs -n1 ./scripts/section-fit seal
+    # The verdicts of the CURRENT sections only, merged into the one file every compile reads, under a lock of its own.
+    for f in "$@"; do b=$(base "$f"); jq -r --arg b "$b" 'range(length) | "\($b)-\(.).verdict"' "$b.keys.json"; done \
+      | xargs -r cat | jq -s 'add // {}' > "$D/merged.json"
+    exec 8> .lake/build/section-fit.lock
+    flock -x 8
+    test -f "$SECFIT" || echo '{}' > "$SECFIT"
+    jq -e --slurpfile q "$D/merged.json" '. + $q[0]' "$SECFIT" > "$SECFIT.new"
+    if cmp -s "$SECFIT.new" "$SECFIT"; then rm "$SECFIT.new"; else mv "$SECFIT.new" "$SECFIT"; fi ;;
+esac

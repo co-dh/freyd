@@ -209,9 +209,15 @@ ref-ids: | exe
 # reads it by a path inside diag/, which every root reaches.
 # `| panels`: the query compiles the note, and a picture not drawn yet is a missing include (a parallel make raced it).
 SECFIT := diag/generated/section-fit.json
+#
+# ONE SECTION PER TYPST PROCESS (`scripts/section-fit`): the whole companion laid out in one process reached 19 GB,
+# and every section opens a page here, so a section's verdict depends on its own content alone.  A section whose
+# content and dependencies are unchanged since its verdict is skipped.  The lock is shared: no run is a whole note.
+SFCHAPTERS := $(if $(strip $(CH)),echo $(CH),./scripts/note-files --chapters)
 section-fit: | ref-ids panels
-	$(LOCK) ./scripts/typst-run .lake/build/section-fit-$(NOTE)-$(CH).log query --root . --input section-fit=list --input title="$(NOTETITLE)" --input refs=/$(REFIDS) $(NOTESRC) '<section-fit>' --field value > .lake/build/section-fit-$(NOTE)-$(CH).json
-	flock -x .lake/build/section-fit.lock sh -c 'test -f $(SECFIT) || echo "{}" > $(SECFIT); jq -e --slurpfile q .lake/build/section-fit-$(NOTE)-$(CH).json ". + (\$$q[0] | group_by(.[0]) | if any(length != 2) then error(\"section-fit: a section key without exactly one start and one end marker\") else map({key: .[0][0], value: (.[0][1] == .[1][1])}) | from_entries end)" $(SECFIT) > $(SECFIT).new && if cmp -s $(SECFIT).new $(SECFIT); then rm $(SECFIT).new; else mv $(SECFIT).new $(SECFIT); fi'
+	mkdir -p .lake/build/section-fit-$(NOTE)
+	$(SFCHAPTERS) > .lake/build/section-fit-$(NOTE)/chapters && xargs -n1 ./scripts/note-files --ch < .lake/build/section-fit-$(NOTE)/chapters > .lake/build/section-fit-$(NOTE)/files
+	flock -s $(HOME)/.cache/freyd-note.lock xargs ./scripts/section-fit "$(NOTETITLE)" /$(REFIDS) < .lake/build/section-fit-$(NOTE)/files
 
 # The sub-second edit loop: everything `make p` checks, with neither typst compile nor `book ingest`.
 # Those two are 26s of layout for the PDF itself; nothing here needs a rendered page.

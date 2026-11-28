@@ -514,11 +514,17 @@
 #let SECFIT = "generated/section-fit.json"
 // The key holds the section's source length, so an edited section has no entry and stops the compile
 // instead of reusing the verdict on its old text.
-#let section-key(title, N, h, i, body) = (title, str(N), h, str(i), str(repr(body).len())).join(" § ")
+#let section-key(title, N, h, i, src) = (title, str(N), h, str(i), str(src.len())).join(" § ")
+// `scripts/section-fit` works one section at a time: `section-fit=keys` lays out nothing and lists each
+// section's key with its source text (the content the skip test hashes); `section-only=<n>` lays out
+// section number `n` of the chapter alone.  Sections open a page, so its verdict depends on it alone.
 #let section-breaks(doc, N, title) = if type(doc) != content or not doc.has("children") { doc } else {
   // `list`/`cdscan` queries read no page, so they take the every-section-opens-a-page layout.
-  let mode = if sys.inputs.at("section-fit", default: none) == "list" { "list" }
+  let mode = if sys.inputs.at("section-fit", default: none) in ("list", "keys") { sys.inputs.at("section-fit") }
     else if "list" in sys.inputs or "cdscan" in sys.inputs { "open" } else { "read" }
+  let only = sys.inputs.at("section-only", default: none)
+  let only = if only == none { none } else { int(only) }
+  let ord = 0
   let fit = if mode == "read" { json(SECFIT) } else { none }
   let gs = ((cut: false, cs: ()),)
   let prev = none
@@ -535,13 +541,17 @@
   let seen = (:)
   for g in gs {
     let b = g.cs.join()
-    if not g.cut { b; continue }
+    if not g.cut { if mode == "keys" or only != none { continue }; b; continue }
     let h = repr(g.cs.first().body)
-    let k = section-key(title, N, h, seen.at(h, default: 0), b)
+    let src = repr(b)
+    let k = section-key(title, N, h, seen.at(h, default: 0), src)
     seen.insert(h, seen.at(h, default: 0) + 1)
     // A section holding a `pagebreak` cannot sit in a block; it opens a page as it always did.
-    if g.cs.any(c => c.func() == pagebreak) or mode == "open" { pagebreak(weak: true); b }
+    if g.cs.any(c => c.func() == pagebreak) or mode == "open" { if mode == "keys" or only != none { continue }; pagebreak(weak: true); b }
+    else if mode == "keys" { [#metadata((k, src))<section-keys>] }
     else if mode == "list" {
+      ord += 1
+      if only != none and only != ord - 1 { continue }
       pagebreak(weak: true)
       context [#metadata((k, here().page()))<section-fit>]
       b
