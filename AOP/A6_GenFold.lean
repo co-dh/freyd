@@ -102,6 +102,13 @@ public theorem treeFold_unique {A C : Type} (g : C) (step : C → A → C → C)
         rw [hlq, hrq] at hstep
         exact hstep
 
+/-- **`size = ⦇[zero, …]⦈`** (B&dM §2.6): fold the node-labelled tree, `nil` contributing `zero` and
+    each `node` the two subtree counts plus one for itself.  By `treeFold_unique`. -/
+public theorem size_cata :
+    (graph (Tree.size (A := A)) : dTree A ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = relCata (I := initial A) (treeScalarAlg 0 (fun l _ r => l + 1 + r) : Alg (F A) (⟨Nat⟩ : RelSet.{0})) :=
+  (treeFold_unique 0 _ _ rfl fun _ _ _ => rfl).trans (cataR_eq_relCata _)
+
 end Freyd.Alg.RelSet.TB
 
 namespace Freyd.Alg.RelSet.CL

@@ -20,6 +20,7 @@
 module
 
 public import AOP.A6_SnocList
+public import AOP.A5_6_ListCombinators
 
 set_option linter.unusedVariables false
 
@@ -150,5 +151,44 @@ theorem tupling_banana {L E C₁ C₂ : Type}
         show p = (step₁ a' e, step₂ b' e)
         have : p = (p.1, p.2) := rfl
         rw [this, hpa, hpb]
+
+/-! ## Length as a fold of the snoc list (B&dM §2.6) -/
+
+/-- The length of a snoc list: the leaf counts `0`, each `snoc` one more. -/
+@[expose] public def slen {L E : Type} : SnocList L E → Nat
+  | SnocList.wrap _ => 0
+  | SnocList.snoc xs _ => slen xs + 1
+
+/-- **`length = ⦇[zero, π₁ succ]⦈`** (B&dM §2.6, snoc lists, `α = [nil, snoc]`): `nil` contributes
+    `zero`; on `snoc (X, a)` the new element `a` is dropped by `π₁` and `succ` counts it. -/
+public theorem slen_cata {E : Type} :
+    (graph slen : dSL Unit E ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (sumCop (dL Unit) ⟨Nat × E⟩) ListRel.zero
+            ((graph fun q : Nat × E => q.1) ≫ ListRel.succ)
+            : Alg (F Unit E) (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  refine (relCata_UP (initial Unit E) _ _).mp ?_
+  apply hom_ext; intro u r
+  cases u with
+  | inl d =>
+    refine ⟨fun ⟨_, hx, hr⟩ => ?_, fun ⟨v, hv, hr⟩ => ?_⟩
+    · exact ⟨Sum.inl d, rfl, (ListRel.junc_sum_inl _ _ _ _).mpr (by subst hx; exact hr)⟩
+    · cases v with
+      | inl d' => exact ⟨SnocList.wrap d, rfl, (ListRel.junc_sum_inl ListRel.zero _ d' r).mp hr⟩
+      | inr q => exact hv.elim
+  | inr p =>
+    obtain ⟨x, a⟩ := p
+    refine ⟨fun ⟨_, hx, hr⟩ => ?_, fun ⟨v, hv, hr⟩ => ?_⟩
+    · subst hx
+      exact ⟨Sum.inr (slen x, a), ⟨rfl, rfl⟩,
+        (ListRel.junc_sum_inr _ _ _ _).mpr ⟨slen x, rfl, hr⟩⟩
+    · cases v with
+      | inl d' => exact hv.elim
+      | inr q =>
+        obtain ⟨hq, -⟩ := hv
+        obtain ⟨n, hn, hr'⟩ := (ListRel.junc_sum_inr _ _ _ _).mp hr
+        have hq' : q.1 = slen x := hq
+        have hn' : n = q.1 := hn
+        have hr'' : r = n + 1 := hr'
+        exact ⟨SnocList.snoc x a, rfl, by show r = slen x + 1; rw [hr'', hn', hq']⟩
 
 end Freyd.Alg.RelSet.SL

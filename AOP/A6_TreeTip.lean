@@ -16,7 +16,7 @@ module
 -- `sumCop`, and the slide `F(X)[tip,bin] = [tip,(X×X)bin]` below is proved from them.
 public import AOP.A6_1_RelSet
 public import Freyd.RelSet
-import AOP.A5_6_ListCombinators
+public import AOP.A5_6_ListCombinators
 
 set_option linter.unusedVariables false
 
@@ -30,6 +30,11 @@ variable {A : Type}
 public inductive Tree (A : Type) where
   | tip : A → Tree A
   | bin : Tree A → Tree A → Tree A
+
+/-- The number of tips. -/
+@[expose] public def Tree.size : Tree A → Nat
+  | Tree.tip _ => 1
+  | Tree.bin l r => l.size + r.size
 
 /-- The object carrying `Tree A`. -/
 @[expose] public abbrev dTree (A : Type) : RelSet.{0} := ⟨Tree A⟩
@@ -328,6 +333,37 @@ public theorem cataTreeFold_comm {C : RelSet.{0}} (φ : TFobj A C ⟶ C) :
 public theorem cataR_eq_relCata {C : RelSet.{0}} (φ : Alg (F A) C) :
     cataR φ = relCata φ :=
   (relCata_UP (initial A) φ (cataR φ)).mp (cataTreeFold_comm φ)
+
+/-- **`size = ⦇[one, plus]⦈`** (B&dM §2.6): fold the tip tree, each tip contributing `one` and each
+    `bin` adding the two subtree counts by `plus`. -/
+public theorem size_cata :
+    (graph (Tree.size (A := A)) : dTree A ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (sumCop (dA A) ⟨Nat × Nat⟩) (graph fun _ : A => 1) ListRel.plus
+            : Alg (F A) (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  refine (relCata_UP (initial A) _ _).mp (hom_ext fun u r => ?_)
+  cases u with
+  | inl a =>
+    constructor
+    · rintro ⟨t, ht, hr⟩
+      obtain rfl : t = Tree.tip a := ht
+      exact ⟨Sum.inl a, rfl, (ListRel.junc_sum_inl _ _ _ _).mpr hr⟩
+    · rintro ⟨v, hv, hfv⟩
+      cases v with
+      | inl a' => obtain rfl : a = a' := hv; exact ⟨Tree.tip a, rfl, (ListRel.junc_sum_inl (graph fun _ : A => (1 : Nat)) ListRel.plus a r).mp hfv⟩
+      | inr q => exact hv.elim
+  | inr p =>
+    obtain ⟨pl, pr⟩ := p
+    constructor
+    · rintro ⟨t, ht, hr⟩
+      obtain rfl : t = Tree.bin pl pr := ht
+      exact ⟨Sum.inr (pl.size, pr.size), ⟨rfl, rfl⟩, (ListRel.junc_sum_inr _ _ _ _).mpr hr⟩
+    · rintro ⟨v, hv, hfv⟩
+      cases v with
+      | inl a => exact hv.elim
+      | inr q =>
+        obtain ⟨ql, qr⟩ := q
+        obtain ⟨rfl, rfl⟩ : ql = pl.size ∧ qr = pr.size := hv
+        exact ⟨Tree.bin pl pr, rfl, (ListRel.junc_sum_inr (graph fun _ : A => (1 : Nat)) ListRel.plus (pl.size, pr.size) r).mp hfv⟩
 
 /-- **Reflection**: `⦇[tip,bin]⦈ = 𝟙` — what collapses `H = ⦇h⦈·⦇T⦈°` to `⦇T⦈°` whenever the
     refolding algebra is the constructor itself. -/

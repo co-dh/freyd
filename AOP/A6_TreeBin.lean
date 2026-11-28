@@ -28,6 +28,11 @@ public inductive Tree (A : Type) where
   | nil  : Tree A
   | node : Tree A → A → Tree A → Tree A
 
+/-- The number of nodes. -/
+@[expose] public def Tree.size : Tree A → Nat
+  | Tree.nil => 0
+  | Tree.node l _ r => l.size + 1 + r.size
+
 /-- The object carrying `Tree A`. -/
 @[expose] public abbrev dTree (A : Type) : RelSet.{0} := ⟨Tree A⟩
 /-- The object carrying the label type `A`. -/

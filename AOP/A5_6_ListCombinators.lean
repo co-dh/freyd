@@ -637,6 +637,29 @@ public theorem nelistP_recip {B : Type} (R : dE A ⟶ dE B) :
 public theorem nelist_recip {B : Type} (R : dE A ⟶ dE B) : nelist R° = (nelist R)° :=
   hom_ext (nelistP_recip R)
 
+/-- The greatest element of a non-empty list of numbers. -/
+@[expose] public def cmaxNE : NEList Nat → Nat
+  | ConsList.wrap n => n
+  | ConsList.cons n x => Nat.max n (cmaxNE x)
+
+/-- The maximum as a morphism `max : list⁺ Nat ⟶ Nat`. -/
+@[expose] public def maxNE : dNE Nat ⟶ (⟨Nat⟩ : RelSet.{0}) := graph cmaxNE
+
+/-- `max`: the larger of the head and the maximum of the tail. -/
+@[expose] public def maxOp : (⟨Nat × Nat⟩ : RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0}) :=
+  graph fun q => Nat.max q.1 q.2
+
+/-- **`max = ⦇[𝟙, max]⦈`** (B&dM §2.6, non-empty lists, `α = [wrap, cons]`): a one-element list is
+    its own maximum, and `cons` takes the larger of the head and the tail's maximum. -/
+public theorem max_cata :
+    (maxNE : dNE Nat ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (sumCop (dL Nat) ⟨Nat × Nat⟩) (𝟙 (⟨Nat⟩ : RelSet.{0})) maxOp
+            : Alg (F Nat Nat) (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  refine (relCata_UP (initial Nat Nat) _ _).mp
+    ((cata_square_junc_iff _ _ _).mpr ⟨fun D r => ⟨Eq.symm, Eq.symm⟩, fun a x r => ?_⟩)
+  show r = Nat.max a (cmaxNE x) ↔ ∃ y, y = cmaxNE x ∧ r = Nat.max a y
+  exact ⟨fun h => ⟨cmaxNE x, rfl, h⟩, fun ⟨y, hy, hr⟩ => by rw [hr, hy]⟩
+
 /-! ### The free theorems of `cons` and `concat`
 
   A polymorphic combinator's type names two relators, and the free theorem is the lax naturality
