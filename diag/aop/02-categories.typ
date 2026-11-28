@@ -101,6 +101,29 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
   // lean:AOP.A5_6_ListCombinators.append_cata@9d7f4f4a
 )]<list-algebras>
 
+#disp[#table(
+  columns: (2.8cm, 1fr, 1fr, 1.2fr, 1.4fr),
+  align: (left + horizon, left + horizon, left + horizon, left + horizon, left + horizon),
+  inset: (x: 9pt, y: 6.5pt), stroke: 0.4pt + luma(190),
+  table.header(
+    table.cell(colspan: 5, align: center)[#src[each `+` in `F(X)` is one constructor, `α` joins them as `[…]`, and a fold replaces each constructor by the matching component of `[c₁,…,cₖ]`]],
+    [*datatype*], [*`F(X)`*], [*initial algebra `α`*], [*a fold*], [*example*],
+  ),
+
+  [`snoc list` \ `nil∣snoc(X,A)`], [`1+X×A`], [`[nil,snoc]`], [`length=⦇[zero,π₁ succ]⦈`], [`length(snoc(snoc(nil,a),b))=2`],
+  // lean:AOP.A6_8_Tupling.Freyd.Alg.RelSet.SL.slen_cata@f3870808
+  [`non-empty list` \ `wrap A∣cons(A,X)`], [`A+A×X`], [`[wrap,cons]`], [`max=⦇[𝟙,max]⦈`], [`max(cons(3,wrap(5)))=5`],
+  // lean:AOP.A5_6_ListCombinators.Freyd.Alg.RelSet.ListRel.max_cata@62ddf595
+  [`tip tree` \ `tip A∣bin(X,X)`], [`A+X×X`], [`[tip,bin]`], [`size=⦇[one,plus]⦈`], [`size(bin(tip(a),tip(b)))=2`],
+  // lean:AOP.A6_TreeTip.Freyd.Alg.RelSet.TT.size_cata@5402b62b
+  [`node tree` \ `null∣node(X,A,X)`], [`1+X×A×X`], [`[null,node]`], [`size=⦇[zero,(l,a,r)↦l+1+r]⦈`], [`size(node(null,a,null))=1`],
+  // lean:AOP.A6_GenFold.Freyd.Alg.RelSet.TB.size_cata@8ba34d50
+  [`rose tree` \ `node(A,[X])`], [`A×[X]`], [`node`], [`size=⦇π₂ sum succ⦈`], [`size(node(a,[node(b,[])]))=2`],
+  // lean:AOP.A6_RoseTree.Freyd.Alg.RelSet.RT.size_cata@96f3eb5c
+  [`Bool` \ `true∣false`], [`1+1`], [`[true,false]`], [`cond(c,d)=⦇[c,d]⦈`], [`⦇[c,d]⦈(false)=d`],
+  // lean:AOP.A6_Bool.Freyd.Alg.RelSet.BoolT.cond_cata@e293eccf
+)]<datatype-algebras>
+
 // B&dM p.47: `h = ⦇c,f⦈` on `Nat`, `α = [zero,succ]`, `F(A) = 1+A`, `F(h) = 𝟙+h`.  The book's chain
 // is of equivalences between equations; its first four steps each rewrite ONE side, so the right
 // side's two steps are the first row, the left side's two the second, and cancellation the third.
