@@ -14,6 +14,8 @@ module
 
 public import AOP.A6_1_RelSet
 public import Freyd.RelSet
+-- `junc_sum_inl`/`_inr`, for `tree_cata`'s bracket `[null,…]`.
+import AOP.A5_6_ListCombinators
 
 set_option linter.unusedVariables false
 
@@ -382,6 +384,54 @@ public theorem tree_mono {B : Type} {R S : dA A ⟶ dA B} (h : R ⊑ S) : tree R
   map_id _ := tree_id
   map_comp R S := tree_comp R S
   map_mono h := tree_mono h
+
+/-- B&dM §2.7 type functor on arrows: `T(f) = ⦇αʙ F(f,𝟙)⦈`, here `tree(f) = ⦇[null,(𝟙×f×𝟙) node]⦈` —
+    `f` on each node label, then the constructors of `tree B`.  The statement and proof add no
+    choice of their own; `#print axioms` records what the module's `cataR_eq_relCata` brings. -/
+public theorem tree_cata {B : Type} (R : dA A ⟶ dA B) :
+    tree R = relCata (junc (sumCop (⟨Unit⟩ : RelSet.{0}) (⟨Tree B × A × Tree B⟩ : RelSet.{0}))
+        (graph (fun _ => Tree.nil))
+        (rprodMap (𝟙 (dTree B)) (rprodMap R (𝟙 (dTree B))) ≫
+          graph (fun p : Tree B × B × Tree B => Tree.node p.1 p.2.1 p.2.2))
+        : Alg (F A) (dTree B)) := by
+  rw [← cataR_eq_relCata]
+  refine hom_ext fun t => ?_
+  induction t with
+  | nil =>
+    intro u
+    cases u with
+    | nil =>
+      show True ↔ _
+      unfold cataR; rw [cataTreeFold_nil, ListRel.junc_sum_inl]
+      exact ⟨fun _ => rfl, fun _ => trivial⟩
+    | node l b r =>
+      show False ↔ _
+      unfold cataR; rw [cataTreeFold_nil, ListRel.junc_sum_inl]
+      exact ⟨False.elim, fun e => nomatch (e : Tree.node l b r = Tree.nil)⟩
+  | node l a r ihl ihr =>
+    intro u
+    cases u with
+    | nil =>
+      show False ↔ _
+      unfold cataR; rw [cataTreeFold_node]
+      refine ⟨False.elim, fun ⟨rl, rr, _, _, h⟩ => ?_⟩
+      rw [ListRel.junc_sum_inr] at h
+      obtain ⟨⟨m1, m2, m3⟩, _, e⟩ := h
+      exact nomatch (e : Tree.nil = Tree.node m1 m2 m3)
+    | node l' b r' =>
+      show treeP R l l' ∧ R a b ∧ treeP R r r' ↔ _
+      unfold cataR; rw [cataTreeFold_node]
+      constructor
+      · rintro ⟨hl, hab, hr⟩
+        refine ⟨l', r', (ihl l').mp hl, (ihr r').mp hr, ?_⟩
+        rw [ListRel.junc_sum_inr]
+        exact ⟨(l', b, r'), ⟨rfl, hab, rfl⟩, rfl⟩
+      · rintro ⟨rl, rr, hl, hr, h⟩
+        rw [ListRel.junc_sum_inr] at h
+        obtain ⟨⟨m1, m2, m3⟩, ⟨h1, hab, h2⟩, e⟩ := h
+        cases (e : Tree.node l' b r' = Tree.node m1 m2 m3)
+        subst h1 h2
+        exact ⟨(ihl _).mpr hl, hab, (ihr _).mpr hr⟩
 
 end Freyd.Alg.RelSet.TB
 

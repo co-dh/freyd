@@ -347,6 +347,26 @@ public theorem tree_mono {B : Type} {R S : dE A ⟶ dE B} (h : R ⊑ S) : tree R
   map_comp R S := tree_comp R S
   map_mono h := tree_mono h
 
+/-- B&dM §2.7 type functor on arrows: `T(f) = ⦇αʙ F(f,𝟙)⦈`, here `tree(f) = ⦇(f×𝟙) node⦈` — `f` on
+    the root, the subtree list untouched, then the constructor of `tree B`.  Via the unique-fold
+    law, so no choice. -/
+public theorem tree_cata {B : Type} (R : dE A ⟶ dE B) :
+    tree R = relCata ((rprodMap R (𝟙 (⟨ConsList Unit (Rose B)⟩ : RelSet.{0})) ≫ graph (con (A := B)))
+        : Alg (F A) (dRose B)) := by
+  rw [← cataR_eq_relCata]
+  refine hom_ext fun t r => (cataFold_unique_tree _ (tree R) ?_ t r)
+  refine hom_ext fun ⟨a, ts⟩ ⟨b, us⟩ => ?_
+  constructor
+  · rintro ⟨t, ht, hu⟩
+    cases (ht : t = Rose.node a ts)
+    obtain ⟨hab, hts⟩ := hu
+    exact ⟨(a, us), ⟨rfl, (roseListP_eq_listP R ts us).mp hts⟩, (b, us), ⟨hab, rfl⟩, rfl⟩
+  · rintro ⟨⟨a', vs⟩, ⟨ha, hl⟩, ⟨b', ws⟩, ⟨hab, hw⟩, e⟩
+    cases (ha : a = a')
+    cases (hw : vs = ws)
+    cases (e : Rose.node b us = Rose.node b' vs)
+    exact ⟨Rose.node a ts, rfl, hab, (roseListP_eq_listP R ts _).mpr hl⟩
+
 end Freyd.Alg.RelSet.RT
 
 -- printing-only: the note's names for this section's declarations.

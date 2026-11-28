@@ -441,6 +441,47 @@ public theorem tree_recip {B : Type} (R : dA A ⟶ dA B) : tree R° = (tree R)°
   map_comp R S := tree_comp R S
   map_mono h := tree_mono h
 
+/-- B&dM §2.7 type functor on arrows: `T(f) = ⦇αʙ F(f,𝟙)⦈`, here `tree(f) = ⦇[f tip, bin]⦈` — `f` on
+    each label, then the constructors of `tree B`.  Constructive: no choice. -/
+public theorem tree_cata {B : Type} (R : dA A ⟶ dA B) :
+    tree R = relCata (junc (sumCop (dA A) (⟨Tree B × Tree B⟩ : RelSet.{0}))
+        (R ≫ graph (Tree.tip (A := B)))
+        (graph (fun p : Tree B × Tree B => Tree.bin p.1 p.2)) : Alg (F A) (dTree B)) := by
+  rw [← cataR_eq_relCata]
+  refine hom_ext fun t => ?_
+  induction t with
+  | tip a =>
+    intro u
+    cases u with
+    | tip b =>
+      show R a b ↔ _
+      unfold cataR; rw [cataTreeFold_tip, ListRel.junc_sum_inl]
+      exact ⟨fun h => ⟨b, h, rfl⟩, fun ⟨c, h, e⟩ => by cases e; exact h⟩
+    | bin l r =>
+      show False ↔ _
+      unfold cataR; rw [cataTreeFold_tip, ListRel.junc_sum_inl]
+      exact ⟨False.elim, fun ⟨c, _, e⟩ => nomatch e⟩
+  | bin l r ihl ihr =>
+    intro u
+    cases u with
+    | tip b =>
+      show False ↔ _
+      unfold cataR; rw [cataTreeFold_bin]
+      refine ⟨False.elim, fun ⟨rl, rr, _, _, h⟩ => ?_⟩
+      rw [ListRel.junc_sum_inr] at h
+      exact nomatch (h : Tree.tip b = Tree.bin rl rr)
+    | bin l' r' =>
+      show treeP R l l' ∧ treeP R r r' ↔ _
+      unfold cataR; rw [cataTreeFold_bin]
+      constructor
+      · rintro ⟨hl, hr⟩
+        refine ⟨l', r', (ihl l').mp hl, (ihr r').mp hr, ?_⟩
+        rw [ListRel.junc_sum_inr]; rfl
+      · rintro ⟨rl, rr, hl, hr, h⟩
+        rw [ListRel.junc_sum_inr] at h
+        cases (h : Tree.bin l' r' = Tree.bin rl rr)
+        exact ⟨(ihl _).mpr hl, (ihr _).mpr hr⟩
+
 end Freyd.Alg.RelSet.TT
 
 -- printing-only: the note's names for this section's declarations.
