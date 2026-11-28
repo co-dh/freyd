@@ -347,6 +347,19 @@ public theorem id_cata :
   | zero => rfl
   | succ n ih => show _ = iter _ 0 n + 1; rw [← ih]
 
+/-- **`⦇g⦈(n) = (inr g)ⁿ(inl g)`**: the fold of a map `g : 1+B⟶B` starts at the point `inl g` and applies
+    `g` after `inr` once per `succ`, because `g = [inl g, inr g]`. -/
+public theorem map_cata {B : Type} (g : Unit ⊕ B → B) :
+    (graph (iter (fun b => g (Sum.inr b)) (g (Sum.inl ()))) : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨B⟩ : RelSet.{0}))
+      = ⦇(graph g : Alg natF (⟨B⟩ : RelSet.{0}))⦈ := by
+  have h : (graph g : natF.obj (⟨B⟩ : RelSet.{0}) ⟶ (⟨B⟩ : RelSet.{0}))
+      = junc (natCop (⟨B⟩ : RelSet.{0})) (graph fun _ => g (Sum.inl ())) (graph fun b => g (Sum.inr b)) := by
+    apply hom_ext; intro u r
+    cases u with
+    | inl d => cases d; exact (junc_sum_inl (graph fun _ => g (Sum.inl ())) (graph fun b => g (Sum.inr b)) () r).symm
+    | inr b => exact (junc_sum_inr (graph fun _ => g (Sum.inl ())) (graph fun b => g (Sum.inr b)) b r).symm
+  exact h ▸ foldn_cata (g (Sum.inl ())) fun b => g (Sum.inr b)
+
 /-- **`⦇[zero, succ ∪ 𝟙]⦈ = ≥`**: `n` is folded to every `m ≤ n` (`⦇R⦈(1) = {1,0}`), since each
     step either counts one more or stays; `≥` is the converse `leRel°` of the order `≤`. -/
 public theorem geq_cata :

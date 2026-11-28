@@ -1484,6 +1484,41 @@ public theorem length_cata :
   exact ⟨fun h => ⟨clen x, rfl, clen x, rfl, h⟩,
     fun ⟨y, hy, n, hn, hr⟩ => by rw [hr, hn, hy]⟩
 
+/-- **`⦇[c,f]⦈ = foldr(f,c)`** (B&dM p.48): the fold of the algebra `[c,f]` on lists replaces `nil` by
+    `c` and each `cons` by `f`; `⦇[c,f]⦈` is the map `x ↦ foldr f c x`, the rows of the note's list table
+    are instances. -/
+public theorem foldr_cata {C : Type} (c : C) (f : A → C → C) :
+    (graph fun x : ConsList Unit A => (CL.toList x).foldr f c : dList A ⟶ (⟨C⟩ : RelSet.{0}))
+      = ⦇(junc (sumCop (dL Unit) ⟨A × C⟩) (graph fun _ => c) (graph fun q : A × C => f q.1 q.2)
+            : Alg (F Unit A) (⟨C⟩ : RelSet.{0}))⦈ := by
+  refine (relCata_UP (initial Unit A) _ _).mp
+    ((cata_square_junc_iff _ _ _).mpr ⟨fun D r => ?_, fun a x r => ?_⟩)
+  · cases D; exact Iff.rfl
+  · show r = f a ((CL.toList x).foldr f c) ↔ ∃ y, y = (CL.toList x).foldr f c ∧ r = f a y
+    exact ⟨fun h => ⟨_, rfl, h⟩, fun ⟨y, hy, hr⟩ => by rw [hr, hy]⟩
+
+/-- **`and = ⦇[true, ∧]⦈`**: every element of the list is `true`. -/
+public theorem and_cata :
+    (graph fun x : ConsList Unit Bool => (CL.toList x).all id : dList Bool ⟶ (⟨Bool⟩ : RelSet.{0}))
+      = ⦇(junc (sumCop (dL Unit) ⟨Bool × Bool⟩) (graph fun _ => true) (graph fun q : Bool × Bool => q.1 && q.2)
+            : Alg (F Unit Bool) (⟨Bool⟩ : RelSet.{0}))⦈ := by
+  refine Eq.trans (congrArg graph (funext fun x => ?_)) (foldr_cata true (· && ·))
+  generalize CL.toList x = l
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [List.all_cons, ih]
+
+/-- **`(++ys) = ⦇[ys, cons]⦈`**: appending `ys` is folding `cons` over the list with `ys` for `nil`. -/
+public theorem append_cata (ys : ConsList Unit A) :
+    (graph fun x : ConsList Unit A => cappend x ys : dList A ⟶ dList A)
+      = ⦇(junc (sumCop (dL Unit) ⟨A × ConsList Unit A⟩) (graph fun _ => ys)
+            (graph fun q : A × ConsList Unit A => ConsList.cons q.1 q.2)
+            : Alg (F Unit A) (dList A))⦈ := by
+  refine Eq.trans (congrArg graph (funext fun x => ?_)) (foldr_cata ys (ConsList.cons (L := Unit)))
+  induction x with
+  | wrap d => cases d; rfl
+  | cons a x ih => exact congrArg (ConsList.cons a) ih
+
 /-- **`⟨sum,length⟩ = ⦇[zeros, pluss]⦈`** (note `cata-examples`), the banana-split law's instance
     that makes `average` one traversal: `zeros = (0,0)` and `pluss(a,(b,n)) = (a+b, n+1)` run the
     total and the count in step.  Proved where `sum_cata` and `length_cata` are, by the same

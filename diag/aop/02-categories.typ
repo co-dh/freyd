@@ -100,6 +100,40 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
   // lean:AOP.A2_6.id_cata@ea1be691
 )]<nat-algebras>
 
+#disp[#table(
+  columns: (1fr,),
+  align: (center + horizon,),
+  inset: (x: 9pt, y: 6.5pt), stroke: 0.4pt + luma(190),
+  table.header[#text(12.5pt)[`⦇g⦈(n)=(inr g)ⁿ(inl g)`] \
+    #src[the fold starts at the point `inl g` and applies `g` after `inr` once per `succ`]],
+  [`⦇g⦈(2)=g(inr(g(inr(g(inl())))))` \ `g : 1+B⟶B`],
+  // lean:AOP.A2_6.map_cata@39eb082a
+)]<nat-map-fold>
+
+#disp[#table(
+  columns: (2.2cm, 1fr, 1fr, 1fr),
+  align: (left + horizon, left + horizon, left + horizon, left + horizon),
+  inset: (x: 9pt, y: 6.5pt), stroke: 0.4pt + luma(190),
+  table.header(
+    table.cell(colspan: 4, align: center)[#src[every algebra of `1+A×X` on `B` is `[c,f]` with a point `c : 1⟶B`
+     and any `f : A×B⟶B`, and its fold replaces `nil` by `c` and each `cons` by `f`]],
+    [*carrier `B`*], [*`R : 1+A×B⟶B`*], [*`⦇R⦈`*], [*example*],
+  ),
+
+  [`[A]`], [`[nil,cons]`], [`𝟙 [A]`], [`⦇R⦈[a,b]=[a,b]`],
+  // lean:AOP.A6_3.relCata_alpha@b98ff48c
+  [`Nat`], [`[zero,π₂ succ]`], [`length`], [`⦇R⦈[a,b,c]=3`],
+  // lean:AOP.A5_6_ListCombinators.length_cata@cab92a5a
+  [`Nat`], [`[zero,plus]`], [`sum`], [`⦇R⦈[1,2,3]=6`],
+  // lean:AOP.A5_6_ListCombinators.sum_cata_nat@6f41c3cc
+  [`Bool`], [`[true,and]`], [`and`], [`⦇R⦈[true,false]=false`],
+  // lean:AOP.A5_6_ListCombinators.and_cata@936766c1
+  [`[C]`], [`[nil,(f×𝟙) cons]`], [`T(f)`], [`⦇R⦈[a,b]=[f(a),f(b)]`],
+  // lean:AOP.A5_6_ListCombinators.list_cata@6237b1a1
+  [`[A]`], [`[ys,cons]`], [`(++ys)`], [`⦇R⦈[a,b]=[a,b]++ys`],
+  // lean:AOP.A5_6_ListCombinators.append_cata@9d7f4f4a
+)]<list-algebras>
+
 === Reflection
 
 // THE LAW ITSELF, not the square that proves it.  The identity natural transformation "is represented by
