@@ -42,39 +42,6 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
   // lean:AOP.A5_5.relCata_cancel@c83d7b44
 ]]<initial-defn>
 
-// B&dM p.47: `h = ⦇c,f⦈` on `Nat`, `α = [zero,succ]`, `F(A) = 1+A`, `F(h) = 𝟙+h`.  The book's chain
-// is of equivalences between equations; its first four steps each rewrite ONE side, so the right
-// side's two steps are the first row, the left side's two the second, and cancellation the third.
-#disp[#calc-table(cols: (1fr,), al: (left + top,),
-  Thm(cols: 1)[#leanf("Freyd.Alg.Nat.nat_fold_spec") \
-    #src[`h` is a homomorphism from `α = [zero,succ]` to `[c,f]` exactly when `h` sends `zero` to
-     `c` and `succ` then `h` equals `h` then `f`]],
-  // lean:AOP.A2_6.nat_fold_spec@56643bd0
-  lean-chain(
-    (
-      (none, "Freyd.Alg.Nat.nat_fold_spec_step1.lhs", src[the right side]),
-      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step1.rhs", src[definition of `F`]),
-      // lean:AOP.A2_6.nat_fold_spec_step1@828c3533
-      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step2.rhs", src[coproduct]),
-      // lean:AOP.A2_6.nat_fold_spec_step2@d3c3db74
-    ),
-    (
-      (none, "Freyd.Alg.Nat.nat_fold_spec_step3.lhs", src[the left side]),
-      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step3.rhs", src[since `α = [zero,succ]`]),
-      // lean:AOP.A2_6.nat_fold_spec_step3@3d171a52
-      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step4.rhs", src[coproduct]),
-      // lean:AOP.A2_6.nat_fold_spec_step4@7fb3a8ee
-    ),
-    (
-      (IFF, ("Freyd.Alg.Nat.nat_fold_spec_step5_zero",), src[cancellation, `zero` arm]),
-      (src[and], ("Freyd.Alg.Nat.nat_fold_spec_step5_succ",), src[cancellation, `succ` arm]),
-      // lean:AOP.A2_6.nat_fold_spec_step5@89a783e1
-      // lean:AOP.A2_6.nat_fold_spec_step5_zero@e81dd294
-      // lean:AOP.A2_6.nat_fold_spec_step5_succ@92988046
-    ),
-  ),
-)]<nat-fold-spec>
-
 // B&dM §2.6: the algebras of `F(X)=1+X` on `Nat` (and one on `Bool`), each folded by `⦇[c,f](n)=fⁿ(c)`.
 #disp[#table(
   columns: (2.2cm, 1fr, 1fr, 1fr),
@@ -109,6 +76,39 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
   [`⦇g⦈(2)=g(inr(g(inr(g(inl())))))` \ `g : 1+B⟶B`],
   // lean:AOP.A2_6.map_cata@39eb082a
 )]<nat-map-fold>
+
+// B&dM p.47: `h = ⦇c,f⦈` on `Nat`, `α = [zero,succ]`, `F(A) = 1+A`, `F(h) = 𝟙+h`.  The book's chain
+// is of equivalences between equations; its first four steps each rewrite ONE side, so the right
+// side's two steps are the first row, the left side's two the second, and cancellation the third.
+#disp[#calc-table(cols: (1fr,), al: (left + top,),
+  Thm(cols: 1)[#leanf("Freyd.Alg.Nat.nat_fold_spec") \
+    #src[`h` is a homomorphism from `α = [zero,succ]` to `[c,f]` exactly when `h` sends `zero` to
+     `c` and `succ` then `h` equals `h` then `f`]],
+  // lean:AOP.A2_6.nat_fold_spec@56643bd0
+  lean-chain(
+    (
+      (none, "Freyd.Alg.Nat.nat_fold_spec_step1.lhs", src[the right side]),
+      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step1.rhs", src[definition of `F`]),
+      // lean:AOP.A2_6.nat_fold_spec_step1@828c3533
+      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step2.rhs", src[coproduct]),
+      // lean:AOP.A2_6.nat_fold_spec_step2@d3c3db74
+    ),
+    (
+      (none, "Freyd.Alg.Nat.nat_fold_spec_step3.lhs", src[the left side]),
+      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step3.rhs", src[since `α = [zero,succ]`]),
+      // lean:AOP.A2_6.nat_fold_spec_step3@3d171a52
+      (EQ, "Freyd.Alg.Nat.nat_fold_spec_step4.rhs", src[coproduct]),
+      // lean:AOP.A2_6.nat_fold_spec_step4@7fb3a8ee
+    ),
+    (
+      (IFF, ("Freyd.Alg.Nat.nat_fold_spec_step5_zero",), src[cancellation, `zero` arm]),
+      (src[and], ("Freyd.Alg.Nat.nat_fold_spec_step5_succ",), src[cancellation, `succ` arm]),
+      // lean:AOP.A2_6.nat_fold_spec_step5@89a783e1
+      // lean:AOP.A2_6.nat_fold_spec_step5_zero@e81dd294
+      // lean:AOP.A2_6.nat_fold_spec_step5_succ@92988046
+    ),
+  ),
+)]<nat-fold-spec>
 
 #disp[#table(
   columns: (2.2cm, 1fr, 1fr, 1fr),
