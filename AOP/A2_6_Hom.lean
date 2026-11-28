@@ -56,10 +56,10 @@ open Dir Axis Light Sig
 @[expose] public def axis : Dir -> Axis | N => V | S => V | E => H | W => H
 @[expose] public def flip : Axis -> Axis | V => H | H => V
 @[expose] public def next : Light -> Light | red => green | green => yellow | yellow => red
-/-- `s ↦` the letter `a`s of `s`, in order. -/
-@[expose] public def keepA (s : String) : String := String.ofList (s.toList.filter (· = 'a'))
+/-- The letters `a` of `s`, in order. -/
+@[expose] public def keepA (s : List Char) : List Char := s.filter (· == 'a')
 /-- `s` ends in the letter `b`. -/
-@[expose] public def endsB (s : String) : Bool := s.toList.getLast? == some 'b'
+@[expose] public def endsB (s : List Char) : Bool := s.getLast? == some 'b'
 @[expose] public def sig : Light -> Sig | red => stop | yellow => stop | green => go
 
 public theorem dir_axis_hom :
@@ -75,24 +75,19 @@ public theorem light_sig_not_hom (t : Sig -> Sig) :
   cases e : t stop <;> simp_all [sig, next]
 
 public theorem keep_a_hom :
-    IsFHom (F := natF) (alg "" (· ++ "ab")) (alg "" (· ++ "a"))
-      (graph keepA : (⟨String⟩ : RelSet.{0}) ⟶ ⟨String⟩) :=
-  (isFHom_alg ..).mpr ⟨by decide +kernel, fun x => by
-    unfold keepA
-    rw [String.toList_append, List.filter_append, String.ofList_append]
-    congr 1⟩
+    IsFHom (F := natF) (alg ([] : List Char) (· ++ ['a','b'])) (alg [] (· ++ ['a']))
+      (graph keepA : (⟨List Char⟩ : RelSet.{0}) ⟶ ⟨List Char⟩) :=
+  (isFHom_alg ..).mpr ⟨rfl, fun x => by unfold keepA; rw [List.filter_append]; rfl⟩
 
 public theorem ends_b_hom :
-    IsFHom (F := natF) (alg "" (· ++ "ab")) (alg false fun _ => true)
-      (graph endsB : (⟨String⟩ : RelSet.{0}) ⟶ ⟨Bool⟩) :=
-  (isFHom_alg ..).mpr ⟨by decide +kernel, fun x => by
-    have : "ab".toList.getLast? = some 'b' := by decide +kernel
-    simp [endsB, String.toList_append, this]⟩
+    IsFHom (F := natF) (alg ([] : List Char) (· ++ ['a','b'])) (alg false fun _ => true)
+      (graph endsB : (⟨List Char⟩ : RelSet.{0}) ⟶ ⟨Bool⟩) :=
+  (isFHom_alg ..).mpr ⟨rfl, fun x => by unfold endsB; rw [List.getLast?_append]; rfl⟩
 
 public theorem ends_b_not_hom :
-    ¬ IsFHom (F := natF) (alg "" (· ++ "ab")) (alg false not)
-      (graph endsB : (⟨String⟩ : RelSet.{0}) ⟶ ⟨Bool⟩) := by
-  rw [isFHom_alg]; rintro ⟨-, h⟩; have := h "ab"; revert this; decide +kernel
+    ¬ IsFHom (F := natF) (alg ([] : List Char) (· ++ ['a','b'])) (alg false not)
+      (graph endsB : (⟨List Char⟩ : RelSet.{0}) ⟶ ⟨Bool⟩) := by
+  rw [isFHom_alg]; rintro ⟨-, h⟩; have := h ['a','b']; revert this; decide
 
 public theorem eval_hom {A : Type} (f : A → A) (x : A) :
     IsFHom (F := natF) (alg (id : A → A) (fun g => f ∘ g)) (alg x f)

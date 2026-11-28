@@ -57,12 +57,12 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
   // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.dir_axis_hom@eaa9d1fd
   [`Light`, `[red,next]`], [`Sig`, `[stop,t]`], [`red,yellow↦stop` \ `green↦go`], [`red→green` needs `t(stop)=go`; `yellow→red` needs `t(stop)=stop`], [no `t`],
   // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.light_sig_not_hom@b1b5fd3e
-  [`String`, `["",(++"ab")]`], [`String`, `["",(++"a")]`], [keep `a`], [`h(x++"ab")=h(x)++"a"`], [yes],
-  // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.keep_a_hom@06041b11
-  [`String`, `["",(++"ab")]`], [`Bool`, `[false,const true]`], [ends in `b`], [`h("")=false`, `h(x++"ab")=true`], [yes],
-  // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.ends_b_hom@f4d0a13c
-  [`String`, `["",(++"ab")]`], [`Bool`, `[false,not]`], [ends in `b`], [`h("abab")=true`, `not(h("ab"))=false`], [no],
-  // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.ends_b_not_hom@389f7ad9
+  [`[Char]`, `["",(++"ab")]`], [`[Char]`, `["",(++"a")]`], [keep `a`], [`h(x++"ab")=h(x)++"a"`], [yes],
+  // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.keep_a_hom@e9207f24
+  [`[Char]`, `["",(++"ab")]`], [`Bool`, `[false,const true]`], [ends in `b`], [`h("")=false`, `h(x++"ab")=true`], [yes],
+  // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.ends_b_hom@1847900a
+  [`[Char]`, `["",(++"ab")]`], [`Bool`, `[false,not]`], [ends in `b`], [`h("abab")=true`, `not(h("ab"))=false`], [no],
+  // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.ends_b_not_hom@0d076e45
   [`A⟶A`, `[𝟙,(g↦g f)]`], [`A`, `[x,f]`], [`g↦g(x)`], [`h(g f)=f(g(x))=f(h(g))`], [yes],
   // lean:AOP.A2_6_Hom.Freyd.Alg.RelSet.eval_hom@f9149cc8
 )]<fhom-examples>
