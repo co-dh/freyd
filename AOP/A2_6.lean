@@ -15,6 +15,7 @@ module
 public import AOP.A5_5
 -- the concrete `Rel(Set)` model of `Nat` below: its `junc` case lemmas live with the list combinators
 public import AOP.A5_6_ListCombinators
+public import AOP.A7_2_RelSet
 
 namespace Freyd.Alg
 
@@ -345,5 +346,40 @@ public theorem id_cata :
   induction n with
   | zero => rfl
   | succ n ih => show _ = iter _ 0 n + 1; rw [← ih]
+
+/-- **`⦇[zero, succ ∪ 𝟙]⦈ = ≥`**: `n` is folded to every `m ≤ n` (`⦇R⦈(1) = {1,0}`), since each
+    step either counts one more or stays; `≥` is the converse `leRel°` of the order `≤`. -/
+public theorem geq_cata :
+    (leRel° : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨Nat⟩ : RelSet.{0})) Nat.zero (Nat.succ ∪ 𝟙 (⟨Nat⟩ : RelSet.{0}))
+            : Alg natF (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  rw [zero_eq, succ_eq]
+  refine (relCata_UP natInitial _ _).mp ?_
+  apply hom_ext; intro u r
+  cases u with
+  | inl d =>
+    cases d
+    constructor
+    · rintro ⟨n, rfl, h⟩
+      exact ⟨Sum.inl (), (natF_map_inl _ _).mpr rfl,
+        (junc_sum_inl _ _ _ _).mpr (Nat.le_zero.mp h)⟩
+    · rintro ⟨v, hv, h⟩
+      rw [natF_map_inl] at hv; subst hv
+      have h1 := (junc_sum_inl _ _ _ _).mp h
+      exact ⟨_, rfl, Nat.le_zero.mpr h1⟩
+  | inr p =>
+    constructor
+    · rintro ⟨n, rfl, h⟩
+      rcases Nat.le_succ_iff.mp h with hr | hr
+      · exact ⟨Sum.inr r, (natF_map_inr _ _ _).mpr ⟨r, hr, rfl⟩,
+          (junc_sum_inr _ _ _ _).mpr (Or.inr rfl)⟩
+      · exact ⟨Sum.inr p, (natF_map_inr _ _ _).mpr ⟨_, Nat.le_refl _, rfl⟩,
+          (junc_sum_inr _ _ _ _).mpr (Or.inl hr)⟩
+    · rintro ⟨v, hv, h⟩
+      obtain ⟨b, hb, rfl⟩ := (natF_map_inr _ _ _).mp hv
+      have h1 := (junc_sum_inr _ _ _ _).mp h
+      rcases h1 with h2 | h2
+      · exact ⟨_, rfl, Nat.le_trans (Nat.le_of_eq h2) (Nat.succ_le_succ hb)⟩
+      · exact ⟨_, rfl, Nat.le_trans (Nat.le_of_eq h2.symm) (Nat.le_succ_of_le hb)⟩
 
 end Freyd.Alg.RelSet

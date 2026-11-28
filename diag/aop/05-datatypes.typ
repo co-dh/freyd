@@ -452,6 +452,12 @@ component `FX⟶X` at every object and a commuting square at every arrow, but F-
  [`α=[nil,cons]` \ `: 1+A×[A]⟶[A]` #src[]],
   // lean:AOP.A6_ConsList.initial@ac4e2c78
 
+  [an algebra `R`, folded],
+  [`⦇[zero,succ ∪ 𝟙]⦈ = ≥` \ `R=[zero,succ ∪ 𝟙] : 1+Nat⟶Nat` #src[]],
+  // lean:AOP.A2_6.geq_cata@42dbdcc9
+  [`length=⦇[zero,π₂ succ]⦈` \ `R=[zero,π₂ succ] : 1+A×Nat⟶Nat` #src[]],
+  // lean:AOP.A5_6_ListCombinators.length_cata@cab92a5a
+
   [the fold, pointwise],
   [`⦇[c,f]⦈(zero)=c` \ `⦇[c,f]⦈(succ(n))=f(⦇[c,f]⦈(n))`],
   [`⦇[c,f]⦈(nil)=c` \ `⦇[c,f]⦈(cons(a,x))=f(a,⦇[c,f]⦈(x))`],

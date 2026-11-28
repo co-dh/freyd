@@ -75,6 +75,31 @@ The *initial algebra* `α : F(T)⟶T` has exactly one F-homomorphism `⦇f⦈ : 
   ),
 )]<nat-fold-spec>
 
+// B&dM §2.6: the algebras of `F(X)=1+X` on `Nat` (and one on `Bool`), each folded by `⦇[c,f](n)=fⁿ(c)`.
+#disp[#table(
+  columns: (2.2cm, 1fr, 1fr, 1fr),
+  align: (left + horizon, left + horizon, left + horizon, left + horizon),
+  inset: (x: 9pt, y: 6.5pt), stroke: 0.4pt + luma(190),
+  table.header(
+    table.cell(colspan: 4, align: center)[#src[every algebra of `1+X` on `A` is `[c,f]` with a point `c : 1⟶A` and
+     any `f : A⟶A`, and its fold sends `n` to `f` applied `n` times to `c`]],
+    [*carrier `A`*], [*`R : 1+A⟶A`*], [*`⦇R⦈`*], [*example*],
+  ),
+
+  [`Nat`], [`[m,succ]`], [`(+m)`], [`⦇R⦈(2)=m+2`],
+  // lean:AOP.A2_6.plus_cata@681605a6
+  [`Nat`], [`[0,(+m)]`], [`(×m)`], [`⦇R⦈(3)=3m`],
+  // lean:AOP.A2_6.times_cata@aabf2366
+  [`Nat`], [`[1,(×m)]`], [`(m^)`], [`⦇R⦈(3)=m³`],
+  // lean:AOP.A2_6.pow_cata@9242f516
+  [`Bool`], [`[true,not]`], [`even`], [`⦇R⦈(3)=false`],
+  // lean:AOP.A2_6.even_cata@a58cca09
+  [`A`], [`[c,𝟙]`], [constant `c`], [`⦇R⦈(5)=c`],
+  // lean:AOP.A2_6.const_cata@f0c6371b
+  [`Nat`], [`[zero,succ]`], [`𝟙 Nat`], [`⦇R⦈(3)=3`],
+  // lean:AOP.A2_6.id_cata@ea1be691
+)]<nat-algebras>
+
 === Reflection
 
 // THE LAW ITSELF, not the square that proves it.  The identity natural transformation "is represented by
