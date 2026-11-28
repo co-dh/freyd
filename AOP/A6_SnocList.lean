@@ -516,6 +516,33 @@ public theorem snocAlg_recip_strictNatural :
   strictNatural_recip (Relator.preservesRecip_of_tabular _)
     (Relator.preservesRecip_of_tabular _) snocAlg_strictNatural
 
+/-- **`list(R) = ⦇[nil, (𝟙×R) snoc]⦈`** (B&dM §2.7, `T(f) = ⦇αʙ F(f,𝟙)⦈`): one `R` per element, the
+    shape untouched. -/
+public theorem slist_cata {A B : Type} (R : dE A ⟶ dE B) :
+    slist (L := Unit) R = cataR (junc (sumCop (dL Unit) ⟨SnocList Unit B × A⟩) (nil (E := B))
+        (rprodMap (𝟙 (dSL Unit B)) R ≫ snoc) : Fobj Unit A (dSL Unit B) ⟶ dSL Unit B) := by
+  apply hom_ext; intro x
+  induction x with
+  | wrap d =>
+    intro r
+    cases r with
+    | wrap u => exact ⟨fun _ => Or.inl ⟨d, rfl, rfl⟩, fun _ => rfl⟩
+    | snoc y b =>
+      exact ⟨False.elim, fun h => h.elim (fun ⟨_, _, e⟩ => nomatch e) (fun ⟨_, e, _⟩ => nomatch e)⟩
+  | snoc x a ih =>
+    intro r
+    cases r with
+    | wrap u =>
+      exact ⟨False.elim, fun ⟨_, _, h⟩ => h.elim (fun ⟨_, e, _⟩ => nomatch e)
+        (fun ⟨_, _, q, _, e⟩ => nomatch e)⟩
+    | snoc y b =>
+      refine ⟨fun ⟨hx, hab⟩ => ⟨y, (ih y).mp hx, Or.inr ⟨(y, a), rfl, (y, b), ⟨rfl, hab⟩, rfl⟩⟩, ?_⟩
+      rintro ⟨r', h1, (⟨_, e, _⟩ | ⟨p, hp, q, ⟨hq1, hq2⟩, hs⟩)⟩
+      · exact nomatch e
+      · obtain ⟨rfl, rfl⟩ := Sum.inr.inj hp
+        obtain ⟨rfl, rfl⟩ := SnocList.snoc.inj hs
+        exact ⟨(ih _).mpr (hq1 ▸ h1), hq2⟩
+
 -- printing-only unexpanders: the note's spelling, the same ones `AOP.A6_ConsList` gives the cons
 -- list.  A snoc list IS a list — the note writes `[Char]`, `[Code]`, `[Job]` — and which leaf type
 -- it is built over is the datatype's parameter, not part of the object's name.  On the TYPE FORMER,
