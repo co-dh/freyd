@@ -598,6 +598,28 @@ public theorem listRelator_obj (A : RelSet.{0}) : listRelator.obj A = dList A.ca
 @[expose] public def nelistRelator : Relator RelSet.{0} RelSet.{0} :=
   clRelator (Relator.idRelator RelSet.{0})
 
+/-- **`list⁺(R) = ⦇[R wrap, (R⊗𝟙) cons]⦈`** (B&dM §2.7, `T(f) = ⦇αʙ F(f,𝟙)⦈`): the leaf is mapped as
+    well, `list⁺(R) = cl(R,R)`. -/
+public theorem nelist_cata (R : dE A ⟶ dE B) :
+    nelist R = ⦇(junc (sumCop (dL A) ⟨A × ConsList B B⟩) ((R : dL A ⟶ dL B) ≫ τ)
+        (rprodMap R (𝟙 (dNE B)) ≫ consR) : Alg (F A A) (dNE B))⦈ := by
+  refine (relCata_UP (initial A A) _ _).mp
+    ((cata_square_junc_iff _ _ _).mpr ⟨fun D r => ?_, fun a x r => ?_⟩)
+  · show nelistP R (ConsList.wrap D) r ↔ ∃ y, R D y ∧ r = ConsList.wrap y
+    cases r with
+    | wrap u => exact ⟨fun h => ⟨u, h, rfl⟩, fun ⟨y, h, e⟩ => ConsList.wrap.inj e ▸ h⟩
+    | cons b z => exact ⟨False.elim, fun ⟨y, _, e⟩ => nomatch e⟩
+  · show nelistP R (ConsList.cons a x) r
+        ↔ ∃ y, nelistP R x y
+            ∧ ∃ q : B × ConsList B B, (R a q.1 ∧ y = q.2) ∧ r = ConsList.cons q.1 q.2
+    constructor
+    · intro h
+      cases r with
+      | wrap u => exact h.elim
+      | cons b z => exact ⟨z, h.2, (b, z), ⟨h.1, rfl⟩, rfl⟩
+    · rintro ⟨y, hy, q, ⟨hab, rfl⟩, rfl⟩
+      exact ⟨hab, hy⟩
+
 /-- The one-element non-empty list is STRICTLY natural, `R wrap = wrap list⁺(R)`. -/
 public theorem nelist_τ_strictNatural :
     StrictNatural (Relator.comp (Relator.idRelator RelSet.{0}) nelistRelator)
