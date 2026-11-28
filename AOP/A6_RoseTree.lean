@@ -230,6 +230,41 @@ public theorem cataR_eq_relCata {C : RelSet.{0}} (φ : Alg (F A) C) :
     cataR φ = relCata φ :=
   (relCata_UP (initial A) φ (cataR φ)).mp (cataFold_comm φ)
 
+/-! ## `size` is a fold (B&dM §2.6) -/
+
+mutual
+  /-- `size`, counting the nodes of a rose tree, with its own list-of-subtrees sum so the nested
+      recursion stays structural. -/
+  @[expose] public def size : Rose A → Nat
+    | Rose.node _ ts => (sizeList ts).succ
+  /-- The total `size` of a list of subtrees. -/
+  @[expose] public def sizeList : ConsList Unit (Rose A) → Nat
+    | ConsList.wrap _ => 0
+    | ConsList.cons t ts => size t + sizeList ts
+end
+
+/-- `size` is the fold `⦇π₂ sum succ⦈`: the algebra drops the root and adds one to the sum of the
+    subtree counts (diagram order). -/
+@[expose] public def sizeAlg : Alg (F A) (⟨Nat⟩ : RelSet.{0}) :=
+  graph fun p => (cfold (fun _ => 0) (· + ·) p.2).succ
+
+/-- `sizeList` is the sum of the counts `size` gives the subtrees. -/
+theorem sizeList_eq_sum : ∀ ts : ConsList Unit (Rose A),
+    sizeList ts = cfold (fun _ => 0) (· + ·) (cmap size ts)
+  | ConsList.wrap _ => by simp [sizeList, cmap, cfold]
+  | ConsList.cons t ts => by simp [sizeList, cmap, cfold, sizeList_eq_sum ts]
+
+/-- `size = ⦇π₂ sum succ⦈`: counting nodes is the fold of `sizeAlg` over the initial algebra
+    `α = node`. -/
+public theorem size_cata :
+    (graph size : dRose A ⟶ ⟨Nat⟩) = cataR sizeAlg := by
+  refine hom_ext fun t r => cataFold_unique_tree sizeAlg (graph size) ?_ t r
+  show _ = rprodMap (𝟙 (dE A)) (list (graph size)) ≫ _
+  rw [← graph_id (dE A), list_graph, rprodMap_graph_eq, sizeAlg, graph_comp, graph_comp]
+  congr 1
+  funext ⟨a, ts⟩
+  exact congrArg Nat.succ (sizeList_eq_sum ts)
+
 /-! ## The rose-tree relator `tree(R)` -/
 
 mutual
