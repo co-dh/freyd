@@ -13,6 +13,8 @@
 module
 
 public import AOP.A5_5
+-- the concrete `Rel(Set)` model of `Nat` below: its `junc` case lemmas live with the list combinators
+public import AOP.A5_6_ListCombinators
 
 namespace Freyd.Alg
 
@@ -97,3 +99,251 @@ public theorem Nat.nat_fold_spec {A : 𝒜} (h : I.t ⟶ A)
   exact Nat.nat_fold_spec_step5 h c f
 
 end Freyd.Alg
+
+/-! ## `Nat` in `Rel(Set)` and its folds
+
+  `Nat` with `α = [zero,succ]` is the initial algebra of `F(X) = 1+X` in `Rel(Set)`; the fold of
+  any `[c,f]` is `n ↦ fⁿ(c)` (`foldn_cata`), and the table of `F`-algebras on `Nat` are instances. -/
+
+namespace Freyd.Alg.RelSet
+
+open Freyd.Alg.RelSet.ListRel (junc_sum_inl junc_sum_inr)
+
+/-- `R+S` on the left summand: `(R+S)(inl x) = inl (R x)`. -/
+public theorem sumMap_inl {A B a' b' : RelSet.{0}} (R : A ⟶ a') (S : B ⟶ b') (x : A.carrier)
+    (v : a'.carrier ⊕ b'.carrier) :
+    sumMap (sumCop A B) (sumCop a' b') R S (Sum.inl x) v ↔ ∃ y, R x y ∧ v = Sum.inl y := by
+  unfold sumMap; rw [junc_sum_inl]; exact Iff.rfl
+
+/-- `R+S` on the right summand: `(R+S)(inr x) = inr (S x)`. -/
+public theorem sumMap_inr {A B a' b' : RelSet.{0}} (R : A ⟶ a') (S : B ⟶ b') (x : B.carrier)
+    (v : a'.carrier ⊕ b'.carrier) :
+    sumMap (sumCop A B) (sumCop a' b') R S (Sum.inr x) v ↔ ∃ y, S x y ∧ v = Sum.inr y := by
+  unfold sumMap; rw [junc_sum_inr]; exact Iff.rfl
+
+/-- `F(X) = 1+X` of `Nat`, in `Rel(Set)`. -/
+@[expose] public abbrev natF : Relator RelSet.{0} RelSet.{0} := Nat.F
+
+/-- `α = [zero,succ]` as a function: `inl () ↦ 0`, `inr n ↦ n+1`. -/
+@[expose] public def natCon : Unit ⊕ Nat → Nat
+  | Sum.inl _ => 0
+  | Sum.inr n => n + 1
+
+/-- `F(R)` on the left summand: `F(R)(inl ()) = inl ()`. -/
+public theorem natF_map_inl {C c' : RelSet.{0}} (h : C ⟶ c') (v : (natF.obj c').carrier) :
+    (natF.map h : natF.obj C ⟶ natF.obj c') (Sum.inl ()) v ↔ v = Sum.inl () :=
+  (sumMap_inl (𝟙 _) h () v).trans ⟨fun ⟨_, h1, h2⟩ => by cases h1; exact h2, fun h => ⟨(), rfl, h⟩⟩
+
+/-- `F(R)` on the right summand: `F(R)(inr a) = inr (R a)`. -/
+public theorem natF_map_inr {C c' : RelSet.{0}} (h : C ⟶ c') (a : C.carrier) (v : (natF.obj c').carrier) :
+    (natF.map h : natF.obj C ⟶ natF.obj c') (Sum.inr a) v ↔ ∃ b, h a b ∧ v = Sum.inr b :=
+  sumMap_inr (𝟙 _) h a v
+
+/-- The structural fold of `f : 1+C ⟶ C` over `Nat`, defined directly from the algebra relation. -/
+@[expose] public def natFold {C : RelSet.{0}} (f : natF.obj C ⟶ C) : Nat → C.carrier → Prop
+  | 0 => fun r => f (Sum.inl ()) r
+  | n + 1 => fun r => ∃ r', natFold f n r' ∧ f (Sum.inr r') r
+
+public theorem natFold_total {C : RelSet.{0}} (f : natF.obj C ⟶ C) (hf : Map f) :
+    ∀ n : Nat, ∃ r, natFold f n r
+  | 0 => entire_total hf.1 (Sum.inl ())
+  | n + 1 => by
+    obtain ⟨r', hr'⟩ := natFold_total f hf n
+    obtain ⟨r, hr⟩ := entire_total hf.1 (Sum.inr r')
+    exact ⟨r, r', hr', hr⟩
+
+public theorem natFold_functional {C : RelSet.{0}} (f : natF.obj C ⟶ C) (hf : Map f) :
+    ∀ (n : Nat) (r r' : C.carrier), natFold f n r → natFold f n r' → r = r'
+  | 0, r, r', h1, h2 => simple_uniq hf.2 h1 h2
+  | n + 1, r, r', h1, h2 => by
+    obtain ⟨s, hs, hfs⟩ := h1
+    obtain ⟨s', hs', hfs'⟩ := h2
+    have hss : s = s' := natFold_functional f hf n s s' hs hs'
+    subst hss
+    exact simple_uniq hf.2 hfs hfs'
+
+public theorem natFold_map {C : RelSet.{0}} (f : natF.obj C ⟶ C) (hf : Map f) :
+    Map (a := (⟨Nat⟩ : RelSet.{0})) (b := C) (natFold f) := by
+  refine ⟨?_, ?_⟩
+  · show dom (natFold f) = Cat.id (⟨Nat⟩ : RelSet.{0})
+    apply hom_ext; intro n n'
+    refine ⟨fun h => h.1, fun (h : n = n') => ⟨h, ?_⟩⟩
+    subst h
+    obtain ⟨r, hr⟩ := natFold_total f hf n
+    exact ⟨r, hr, hr⟩
+  · refine le_iff.mpr fun r r' h => ?_
+    obtain ⟨n, h1, h2⟩ := h
+    exact natFold_functional f hf n r r' h1 h2
+
+/-- The initial `F`-algebra structure on `Nat` in `Rel(Set)`. -/
+@[expose, instance] public def natInitial : InitialAlgebra natF where
+  t := ⟨Nat⟩
+  α := graph natCon
+  α_map := graph_map natCon
+  cata f _ := natFold f
+  cata_map f hf := natFold_map f hf
+  cata_comm f hf := by
+    apply hom_ext; intro u r
+    cases u with
+    | inl d =>
+      cases d
+      constructor
+      · rintro ⟨n, rfl, h⟩
+        exact ⟨Sum.inl (), (natF_map_inl _ _).mpr rfl, h⟩
+      · rintro ⟨v, hv, h⟩
+        rw [natF_map_inl] at hv; subst hv
+        exact ⟨0, rfl, h⟩
+    | inr p =>
+      constructor
+      · rintro ⟨n, rfl, r', hr', hf'⟩
+        exact ⟨Sum.inr r', (natF_map_inr _ _ _).mpr ⟨r', hr', rfl⟩, hf'⟩
+      · rintro ⟨v, hv, hf'⟩
+        obtain ⟨b, hb, rfl⟩ := (natF_map_inr _ _ _).mp hv
+        exact ⟨(id p : Nat) + 1, rfl, b, hb, hf'⟩
+  cata_unique f hf h hmap hcomm := by
+    apply hom_ext; intro n
+    induction n with
+    | zero =>
+      intro r
+      have key := congrFun (congrFun hcomm (Sum.inl ())) r
+      constructor
+      · intro hh
+        have hlhs : (graph natCon ≫ h) (Sum.inl ()) r := ⟨0, rfl, hh⟩
+        rw [key] at hlhs
+        obtain ⟨v, hv, hfv⟩ := hlhs
+        rw [natF_map_inl] at hv; subst hv
+        exact hfv
+      · intro hc
+        have hrhs : (natF.map h ≫ f) (Sum.inl ()) r := ⟨Sum.inl (), (natF_map_inl _ _).mpr rfl, hc⟩
+        rw [← key] at hrhs
+        obtain ⟨n, hn, hh⟩ := hrhs
+        subst hn; exact hh
+    | succ n ih =>
+      intro r
+      have key := congrFun (congrFun hcomm (Sum.inr n)) r
+      constructor
+      · intro hh
+        have hlhs : (graph natCon ≫ h) (Sum.inr n) r := ⟨n + 1, rfl, hh⟩
+        rw [key] at hlhs
+        obtain ⟨v, hv, hfv⟩ := hlhs
+        obtain ⟨q, hq, rfl⟩ := (natF_map_inr _ _ _).mp hv
+        exact ⟨q, (ih q).mp hq, hfv⟩
+      · intro hc
+        obtain ⟨r', hr', hfr'⟩ := hc
+        have hrhs : (natF.map h ≫ f) (Sum.inr n) r :=
+          ⟨Sum.inr r', (natF_map_inr _ _ _).mpr ⟨r', (ih r').mpr hr', rfl⟩, hfr'⟩
+        rw [← key] at hrhs
+        obtain ⟨k, hk, hh⟩ := hrhs
+        subst hk; exact hh
+
+/-- `fⁿ(c)`: `f` applied `n` times to `c`. -/
+@[expose] public def iter {A : Type} (f : A → A) (c : A) : Nat → A
+  | 0 => c
+  | n + 1 => f (iter f c n)
+
+/-- **`⦇[c,f]⦈(n) = fⁿ(c)`**: every algebra of `1+X` on `A` is `[c,f]` with a point `c : 1⟶A` and
+    any `f : A⟶A`, and its fold sends `n` to `f` applied `n` times to `c`. -/
+public theorem foldn_cata {A : Type} (c : A) (f : A → A) :
+    (graph (iter f c) : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨A⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨A⟩ : RelSet.{0})) (graph fun _ => c) (graph f)
+            : Alg natF (⟨A⟩ : RelSet.{0}))⦈ := by
+  refine (relCata_UP natInitial _ _).mp ?_
+  apply hom_ext; intro u r
+  cases u with
+  | inl d =>
+    cases d
+    constructor
+    · rintro ⟨n, rfl, h⟩
+      exact ⟨Sum.inl (), (natF_map_inl _ _).mpr rfl, (junc_sum_inl _ _ _ _).mpr h⟩
+    · rintro ⟨v, hv, h⟩
+      rw [natF_map_inl] at hv; subst hv
+      exact ⟨(0 : Nat), rfl, (junc_sum_inl (graph fun _ => c) (graph f) () r).mp h⟩
+  | inr p =>
+    constructor
+    · rintro ⟨n, rfl, h⟩
+      exact ⟨Sum.inr (iter f c p), (natF_map_inr _ _ _).mpr ⟨_, rfl, rfl⟩,
+        (junc_sum_inr _ _ _ _).mpr h⟩
+    · rintro ⟨v, hv, h⟩
+      obtain ⟨b, hb, rfl⟩ := (natF_map_inr _ _ _).mp hv
+      subst hb
+      exact ⟨(id p : Nat) + 1, rfl, (junc_sum_inr (graph fun _ => c) (graph f) _ r).mp h⟩
+
+/-- `zero = inl α` is the constant `0`. -/
+public theorem zero_eq :
+    (Nat.zero : UnitaryAllegory.unit_obj (𝒜 := RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = graph fun _ => (0 : Nat) := by
+  apply hom_ext; intro x y
+  exact ⟨fun ⟨z, hz, hy⟩ => by subst hz; exact hy, fun h => ⟨_, rfl, h⟩⟩
+
+/-- `succ = inr α` is `n ↦ n+1`. -/
+public theorem succ_eq :
+    (Nat.succ : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0})) = graph fun n : Nat => n + 1 := by
+  apply hom_ext; intro x y
+  exact ⟨fun ⟨z, hz, hy⟩ => by subst hz; exact hy, fun h => ⟨_, rfl, h⟩⟩
+
+/-- **`(+m) = ⦇[m,succ]⦈`** (B&dM p.5, `plus m = foldn(m, succ)`). -/
+public theorem plus_cata (m : Nat) :
+    (graph fun n : Nat => n + m : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨Nat⟩ : RelSet.{0})) (graph fun _ => m) Nat.succ
+            : Alg natF (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  rw [succ_eq]
+  refine Eq.trans (congrArg graph (funext fun n => ?_)) (foldn_cata m (· + 1))
+  induction n with
+  | zero => exact Nat.zero_add m
+  | succ n ih => show _ = iter _ m n + 1; omega
+
+/-- **`(×m) = ⦇[0,(+m)]⦈`**. -/
+public theorem times_cata (m : Nat) :
+    (graph fun n : Nat => n * m : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨Nat⟩ : RelSet.{0})) Nat.zero (graph fun n => n + m)
+            : Alg natF (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  rw [zero_eq]
+  refine Eq.trans (congrArg graph (funext fun n => ?_)) (foldn_cata 0 (· + m))
+  induction n with
+  | zero => exact Nat.zero_mul m
+  | succ n ih => show _ = iter _ 0 n + m; rw [← ih, Nat.succ_mul]
+
+/-- **`(m^) = ⦇[1,(×m)]⦈`**. -/
+public theorem pow_cata (m : Nat) :
+    (graph fun n : Nat => m ^ n : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨Nat⟩ : RelSet.{0})) (graph fun _ => 1) (graph fun n => n * m)
+            : Alg natF (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  refine Eq.trans (congrArg graph (funext fun n => ?_)) (foldn_cata 1 (· * m))
+  induction n with
+  | zero => rfl
+  | succ n ih => show _ = iter _ 1 n * m; rw [← ih, Nat.pow_succ]
+
+/-- **`even = ⦇[true,not]⦈`**. -/
+public theorem even_cata :
+    (graph fun n : Nat => n % 2 == 0 : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨Bool⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨Bool⟩ : RelSet.{0})) (graph fun _ => true) (graph not)
+            : Alg natF (⟨Bool⟩ : RelSet.{0}))⦈ := by
+  refine Eq.trans (congrArg graph (funext fun n => ?_)) (foldn_cata true not)
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    show _ = not (iter _ true n); rw [← ih]
+    rcases Nat.mod_two_eq_zero_or_one n with h | h <;> simp [h, Nat.add_mod]
+
+/-- **`⦇[c,𝟙]⦈ = const c`**. -/
+public theorem const_cata {A : Type} (c : A) :
+    (graph fun _ : Nat => c : (⟨Nat⟩ : RelSet.{0}) ⟶ (⟨A⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨A⟩ : RelSet.{0})) (graph fun _ => c) (𝟙 (⟨A⟩ : RelSet.{0}))
+            : Alg natF (⟨A⟩ : RelSet.{0}))⦈ := by
+  rw [← graph_id]
+  refine Eq.trans (congrArg graph (funext fun n => ?_)) (foldn_cata c fun x => x)
+  induction n with
+  | zero => rfl
+  | succ n ih => exact ih
+
+/-- **`⦇[zero,succ]⦈ = 𝟙`**: the fold of the initial algebra's own constructors. -/
+public theorem id_cata :
+    (𝟙 (⟨Nat⟩ : RelSet.{0}))
+      = ⦇(junc (natCop (⟨Nat⟩ : RelSet.{0})) Nat.zero Nat.succ : Alg natF (⟨Nat⟩ : RelSet.{0}))⦈ := by
+  rw [zero_eq, succ_eq, ← graph_id]
+  refine Eq.trans (congrArg graph (funext fun n => ?_)) (foldn_cata 0 (· + 1))
+  induction n with
+  | zero => rfl
+  | succ n ih => show _ = iter _ 0 n + 1; rw [← ih]
+
+end Freyd.Alg.RelSet
